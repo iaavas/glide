@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gravi-Shift: The Lab Escape</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body class="bg-gray-900">
+    <div class="game-container">
+        <div class="hud-panel flex justify-between text-xl md:text-2xl">
+            <span>LEVEL: <span id="levelDisplay">1</span></span>
+            <span>SCORE: <span id="scoreDisplay">0</span></span>
+            <span>GRAVITY: <span id="gravityStatus" class="text-yellow-400">NORMAL</span></span>
+        </div>
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+        <div id="messageBox"
+            class="comic-bubble hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 p-4 text-center text-3xl">
+        </div>
+
+        <div class="p-4 bg-gray-100 border-t-8 border-gray-900 flex flex-wrap justify-center gap-4">
+            <button id="startButton" class="button-style px-4 py-2 rounded-lg text-lg">START GAME</button>
+            <button id="pauseButton" class="button-style px-4 py-2 rounded-lg text-lg hidden">PAUSE</button>
+            <button id="resetButton" class="button-style px-4 py-2 rounded-lg text-lg">RESET LEVEL</button>
+        </div>
+        <div class="p-2 bg-gray-100 flex justify-center text-sm text-gray-700">
+            **Controls:** &larr;/A (Left), &rarr;/D (Right), **Spacebar (Gravi-Shift)**
+        </div>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+
+</html>
