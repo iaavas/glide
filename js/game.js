@@ -14,27 +14,80 @@ export class Game {
         this.startButton = document.getElementById('startButton');
         this.pauseButton = document.getElementById('pauseButton');
         this.resetButton = document.getElementById('resetButton');
+        this.livesDisplay = document.getElementById('livesDisplay');
+        this.modeDisplay = document.getElementById('modeDisplay');
+
+        // Mode selection elements
+        this.modeSelectionScreen = document.getElementById('modeSelectionScreen');
+        this.easyModeBtn = document.getElementById('easyModeBtn');
+        this.normalModeBtn = document.getElementById('normalModeBtn');
+        this.difficultModeBtn = document.getElementById('difficultModeBtn');
 
         this.renderer = new Renderer(this.canvas);
         this.input = new InputHandler();
         this.player = new Player(0, 0);
 
-        this.gameState = 'waiting'; // 'waiting', 'playing', 'paused', 'win'
+        this.gameState = 'modeSelect'; // 'modeSelect', 'waiting', 'playing', 'paused', 'win', 'gameOver'
+        this.gameMode = 'normal'; // 'easy', 'normal', 'difficult'
+        this.lives = 3;
+        this.maxLives = 3;
         this.score = 0;
         this.currentLevelIndex = 0;
         this.animationFrameId = null;
 
         this.bindEvents();
-        this.loadLevel(0);
-        this.renderer.draw(this.getCurrentLevel(), this.player);
-        showMessage(this.messageBox, 'PRESS START!', 1500, '#FF4081');
+        this.showModeSelection();
     }
 
     getCurrentLevel() {
         return levels[this.currentLevelIndex];
     }
 
+    showModeSelection() {
+        this.modeSelectionScreen.classList.remove('hidden');
+        this.canvas.classList.add('hidden');
+        this.startButton.classList.add('hidden');
+        this.pauseButton.classList.add('hidden');
+    }
+
+    hideModeSelection() {
+        this.modeSelectionScreen.classList.add('hidden');
+        this.canvas.classList.remove('hidden');
+    }
+
+    selectMode(mode) {
+        this.gameMode = mode;
+        this.hideModeSelection();
+
+        if (mode === 'easy') {
+            this.lives = Infinity;
+            this.modeDisplay.textContent = 'EASY';
+            this.livesDisplay.textContent = '∞';
+        } else if (mode === 'normal') {
+            this.lives = 3;
+            this.modeDisplay.textContent = 'NORMAL';
+            this.livesDisplay.textContent = this.lives;
+        } else if (mode === 'difficult') {
+            this.lives = 3;
+            this.modeDisplay.textContent = 'DIFFICULT';
+            this.livesDisplay.textContent = this.lives;
+        }
+
+        this.gameState = 'waiting';
+        this.currentLevelIndex = 0;
+        this.score = 0;
+        this.loadLevel(0);
+        this.renderer.draw(this.getCurrentLevel(), this.player);
+        this.startButton.classList.remove('hidden');
+        showMessage(this.messageBox, 'PRESS START!', 1500, '#FF4081');
+    }
+
     bindEvents() {
+        // Mode selection buttons
+        this.easyModeBtn.addEventListener('click', () => this.selectMode('easy'));
+        this.normalModeBtn.addEventListener('click', () => this.selectMode('normal'));
+        this.difficultModeBtn.addEventListener('click', () => this.selectMode('difficult'));
+
         this.startButton.addEventListener('click', () => {
             if (this.gameState !== 'playing') {
                 this.gameState = 'playing';
@@ -76,6 +129,41 @@ export class Game {
         });
     }
 
+    handleDeath(message) {
+        showMessage(this.messageBox, message, 1500);
+
+        if (this.gameMode === 'easy') {
+            // Easy mode: restart same level, no life loss
+            this.loadLevel(this.currentLevelIndex);
+            this.score = Math.max(0, this.score - 5);
+        } else {
+            // Normal and Difficult: lose a life
+            this.lives--;
+            this.livesDisplay.textContent = this.lives;
+            this.score = Math.max(0, this.score - 10);
+
+            if (this.lives <= 0) {
+                this.gameOver();
+            } else {
+                this.loadLevel(this.currentLevelIndex);
+            }
+        }
+    }
+
+    gameOver() {
+        this.gameState = 'gameOver';
+        cancelAnimationFrame(this.animationFrameId);
+        showMessage(this.messageBox, 'GAME OVER!', 3000, '#D50000');
+
+        // Reset after delay and show mode selection
+        setTimeout(() => {
+            this.showModeSelection();
+            this.gameState = 'modeSelect';
+            this.score = 0;
+            this.scoreDisplay.textContent = 0;
+        }, 3000);
+    }
+
     loadLevel(index) {
         if (index >= levels.length) {
             this.gameState = 'win';
@@ -94,6 +182,11 @@ export class Game {
 
         // Reset orbs
         level.orbs.forEach(orb => orb.collected = false);
+    }
+
+    checkOrbsCollected() {
+        const level = this.getCurrentLevel();
+        return level.orbs.every(orb => orb.collected);
     }
 
     update() {
@@ -133,18 +226,14 @@ export class Game {
 
         // Boundary Check
         if (this.player.y > this.canvas.height + 100 || this.player.y < -100) {
-            showMessage(this.messageBox, 'FALLEN INTO VOID!', 1500);
-            this.loadLevel(this.currentLevelIndex);
-            this.score = Math.max(0, this.score - 5);
+            this.handleDeath('FALLEN INTO VOID!');
         }
 
         // Hazard Check
         level.hazards.forEach(h => {
             const rect = { x: h[0], y: h[1], w: h[2], h: h[3] };
             if (aabb(this.player, rect)) {
-                showMessage(this.messageBox, 'CRASH! ZAP!', 1500);
-                this.loadLevel(this.currentLevelIndex);
-                this.score = Math.max(0, this.score - 10);
+                this.handleDeath('CRASH! ZAP!');
             }
         });
 
@@ -164,8 +253,13 @@ export class Game {
         // Exit Check
         const exitRect = { x: level.exit[0] - 20, y: level.exit[1] - 20, w: 40, h: 40 };
         if (aabb(this.player, exitRect)) {
-            showMessage(this.messageBox, 'DIMENSION SHIFT!', 2000, '#4CAF50');
-            this.loadLevel(this.currentLevelIndex + 1);
+            // In Difficult mode, all orbs must be collected
+            if (this.gameMode === 'difficult' && !this.checkOrbsCollected()) {
+                showMessage(this.messageBox, 'COLLECT ALL ORBS!', 1000, '#FF9800');
+            } else {
+                showMessage(this.messageBox, 'DIMENSION SHIFT!', 2000, '#4CAF50');
+                this.loadLevel(this.currentLevelIndex + 1);
+            }
         }
 
         this.scoreDisplay.textContent = this.score;
