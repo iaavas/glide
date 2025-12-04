@@ -314,7 +314,7 @@ export class Game {
         this.updateSpawnProtection(deltaTime);
 
         const level = this.getCurrentLevel();
-        this.player.update(this.input);
+        this.player.update(this.input, deltaTime);
 
         // Collision Detection
         level.platforms.forEach(p => {
@@ -407,7 +407,11 @@ export class Game {
         const deltaTime = now - this.lastTime;
         this.lastTime = now;
 
-        this.update(deltaTime);
+        // Fixed timestep - always run at consistent speed
+        // Cap deltaTime to prevent spiral of death on slow frames
+        const cappedDelta = Math.min(deltaTime, 32); // Max ~30 FPS worth of time
+
+        this.update(cappedDelta);
         this.draw();
         this.animationFrameId = requestAnimationFrame(() => this.gameLoop());
     }
