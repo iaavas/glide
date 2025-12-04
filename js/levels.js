@@ -35,20 +35,19 @@ export const levels = [
     },
     // Level 2: Gravity Gauntlet - Multiple shifts required
     {
-        start: [1 * TILE_SIZE, 10 * TILE_SIZE],
+        start: [1 * TILE_SIZE, 9 * TILE_SIZE],
         exit: [18 * TILE_SIZE, 1 * TILE_SIZE + 5],
         platforms: [
             [0, 11 * TILE_SIZE, 20 * TILE_SIZE, 50], // Floor
             [0, 0, 20 * TILE_SIZE, 30],             // Ceiling
-            [4 * TILE_SIZE, 6 * TILE_SIZE, 30, 5 * TILE_SIZE], // Column 1
-            [10 * TILE_SIZE, 0, 30, 7 * TILE_SIZE], // Column 2
-            [15 * TILE_SIZE, 4 * TILE_SIZE, 30, 7 * TILE_SIZE], // Column 3
+            [4 * TILE_SIZE, 6 * TILE_SIZE, 30, 4 * TILE_SIZE], // Column 1 (shorter)
+            [10 * TILE_SIZE, 3 * TILE_SIZE, 30, 5 * TILE_SIZE], // Column 2 (starts lower, gap at top)
+            [15 * TILE_SIZE, 5 * TILE_SIZE, 30, 5 * TILE_SIZE], // Column 3 (starts lower, gap at top)
         ],
         hazards: [
-            [0, 11 * TILE_SIZE - 20, 3 * TILE_SIZE, 20],
-            [6 * TILE_SIZE, 11 * TILE_SIZE - 20, 3 * TILE_SIZE, 20],
+            [5 * TILE_SIZE, 11 * TILE_SIZE - 20, 3 * TILE_SIZE, 20], // Moved hazard away from spawn
             [12 * TILE_SIZE, 30, 2 * TILE_SIZE, 20],
-            [17 * TILE_SIZE, 11 * TILE_SIZE - 20, 3 * TILE_SIZE, 20],
+            [17 * TILE_SIZE, 11 * TILE_SIZE - 20, 2 * TILE_SIZE, 20],
         ],
         orbs: [
             [2 * TILE_SIZE, 5 * TILE_SIZE],
@@ -264,11 +263,12 @@ export const levels = [
             [0, 8 * TILE_SIZE, 20 * TILE_SIZE, 5 * TILE_SIZE],
         ],
         hazards: [
-            [3 * TILE_SIZE, 5 * TILE_SIZE, 20, 3 * TILE_SIZE],
-            [6 * TILE_SIZE, 5 * TILE_SIZE, 20, 3 * TILE_SIZE],
-            [9 * TILE_SIZE, 5 * TILE_SIZE, 20, 3 * TILE_SIZE],
-            [12 * TILE_SIZE, 5 * TILE_SIZE, 20, 3 * TILE_SIZE],
-            [15 * TILE_SIZE, 5 * TILE_SIZE, 20, 3 * TILE_SIZE],
+            // Alternating ceiling and floor spikes with gaps
+            [3 * TILE_SIZE, 5 * TILE_SIZE, 30, 1 * TILE_SIZE],      // Ceiling spike
+            [6 * TILE_SIZE, 7 * TILE_SIZE, 30, 1 * TILE_SIZE],      // Floor spike
+            [9 * TILE_SIZE, 5 * TILE_SIZE, 30, 1 * TILE_SIZE],      // Ceiling spike
+            [12 * TILE_SIZE, 7 * TILE_SIZE, 30, 1 * TILE_SIZE],     // Floor spike
+            [15 * TILE_SIZE, 5 * TILE_SIZE, 30, 1 * TILE_SIZE],     // Ceiling spike
         ],
         orbs: [
             [4.5 * TILE_SIZE, 6.5 * TILE_SIZE],
@@ -289,7 +289,7 @@ export const levels = [
             [12 * TILE_SIZE, 4 * TILE_SIZE, 2 * TILE_SIZE, 20], // Mid floating 2
         ],
         hazards: [
-            [4 * TILE_SIZE, 11 * TILE_SIZE - 20, 12 * TILE_SIZE, 20], // Big pit
+            [4 * TILE_SIZE, 11 * TILE_SIZE - 20, 11.2 * TILE_SIZE, 20], // Big pit
             [4 * TILE_SIZE, 30, 2 * TILE_SIZE, 20],
             [10 * TILE_SIZE, 30, 2 * TILE_SIZE, 20],
             [14 * TILE_SIZE, 30, 2 * TILE_SIZE, 20],
@@ -350,10 +350,9 @@ export const levels = [
         platforms: [
             [0, 0, 20 * TILE_SIZE, 30],
             [0, 11 * TILE_SIZE, 20 * TILE_SIZE, 50],
-            [7 * TILE_SIZE, 3 * TILE_SIZE, 20, 6 * TILE_SIZE], // Left wall
-            [13 * TILE_SIZE, 3 * TILE_SIZE, 20, 6 * TILE_SIZE], // Right wall
-            [7 * TILE_SIZE, 3 * TILE_SIZE, 6 * TILE_SIZE, 20], // Top
-            [7 * TILE_SIZE, 9 * TILE_SIZE, 6 * TILE_SIZE, 20], // Bottom
+            [7 * TILE_SIZE, 5 * TILE_SIZE, 20, 4 * TILE_SIZE], // Left wall (shorter, starts lower)
+            [13 * TILE_SIZE, 5 * TILE_SIZE, 20, 4 * TILE_SIZE], // Right wall (shorter, starts lower)
+            [7 * TILE_SIZE, 9 * TILE_SIZE, 6 * TILE_SIZE, 20], // Bottom only - no top!
         ],
         hazards: [
             [0, 30, 6 * TILE_SIZE, 20],

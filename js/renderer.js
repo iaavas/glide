@@ -11,7 +11,7 @@ export class Renderer {
         this.canvas.height = Math.min(600, window.innerHeight - 200);
     }
 
-    draw(level, player) {
+    draw(level, player, spawnProtection = false) {
         const ctx = this.ctx;
         ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
@@ -71,8 +71,31 @@ export class Renderer {
         ctx.stroke();
         ctx.shadowBlur = 0; // Reset shadow
 
-        // 5. Draw Player
-        ctx.fillStyle = '#4CAF50'; // Green Test Subject
+        // 5. Draw Spawn Protection Shield (if active)
+        if (spawnProtection) {
+            const centerX = player.x + player.width / 2;
+            const centerY = player.y + player.height / 2;
+            const shieldRadius = Math.max(player.width, player.height) + 10;
+
+            // Outer glow
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, shieldRadius + 5, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(33, 150, 243, 0.2)';
+            ctx.fill();
+
+            // Shield circle
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, shieldRadius, 0, Math.PI * 2);
+            ctx.strokeStyle = '#2196F3';
+            ctx.lineWidth = 3;
+            ctx.shadowColor = '#2196F3';
+            ctx.shadowBlur = 15;
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+        }
+
+        // 6. Draw Player
+        ctx.fillStyle = spawnProtection ? '#64B5F6' : '#4CAF50'; // Blue when shielded, green otherwise
         ctx.strokeStyle = '#333';
         ctx.lineWidth = 4;
         ctx.fillRect(player.x, player.y, player.width, player.height);

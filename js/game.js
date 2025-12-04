@@ -12,22 +12,27 @@ export class Game {
         this.gravityStatus = document.getElementById('gravityStatus');
         this.messageBox = document.getElementById('messageBox');
         this.startButton = document.getElementById('startButton');
-        this.pauseButton = document.getElementById('pauseButton');
-        this.resetButton = document.getElementById('resetButton');
         this.livesDisplay = document.getElementById('livesDisplay');
         this.modeDisplay = document.getElementById('modeDisplay');
 
         // Mode selection elements
         this.modeSelectionScreen = document.getElementById('modeSelectionScreen');
+        this.modeButtons = document.getElementById('modeButtons');
         this.easyModeBtn = document.getElementById('easyModeBtn');
         this.normalModeBtn = document.getElementById('normalModeBtn');
         this.difficultModeBtn = document.getElementById('difficultModeBtn');
+
+        // Level selection elements
+        this.levelSelectionWrapper = document.getElementById('levelSelectionWrapper');
+        this.levelGrid = document.getElementById('levelGrid');
+        this.selectedModeTitle = document.getElementById('selectedModeTitle');
+        this.backToModesBtn = document.getElementById('backToModesBtn');
 
         this.renderer = new Renderer(this.canvas);
         this.input = new InputHandler();
         this.player = new Player(0, 0);
 
-        this.gameState = 'modeSelect'; // 'modeSelect', 'waiting', 'playing', 'paused', 'win', 'gameOver'
+        this.gameState = 'modeSelect'; // 'modeSelect', 'levelSelect', 'waiting', 'playing', 'win', 'gameOver'
         this.gameMode = 'normal'; // 'easy', 'normal', 'difficult'
         this.lives = 3;
         this.maxLives = 3;
@@ -35,8 +40,43 @@ export class Game {
         this.currentLevelIndex = 0;
         this.animationFrameId = null;
 
+        // Spawn protection
+        this.spawnProtection = false;
+        this.spawnProtectionTimer = 0;
+        this.SPAWN_PROTECTION_DURATION = 1000; // 1 second in ms
+        this.spawnShieldElement = null;
+
+        // Progress storage
+        this.progressKey = 'gravishift_progress';
+        this.loadProgress();
+
         this.bindEvents();
         this.showModeSelection();
+    }
+
+    // Session storage methods
+    loadProgress() {
+        const saved = sessionStorage.getItem(this.progressKey);
+        if (saved) {
+            this.progress = JSON.parse(saved);
+        } else {
+            this.progress = {
+                easy: { highestLevel: 0 },
+                normal: { highestLevel: 0 },
+                difficult: { highestLevel: 0 }
+            };
+        }
+    }
+
+    saveProgress() {
+        sessionStorage.setItem(this.progressKey, JSON.stringify(this.progress));
+    }
+
+    unlockLevel(mode, levelIndex) {
+        if (levelIndex > this.progress[mode].highestLevel) {
+            this.progress[mode].highestLevel = levelIndex;
+            this.saveProgress();
+        }
     }
 
     getCurrentLevel() {
@@ -45,9 +85,10 @@ export class Game {
 
     showModeSelection() {
         this.modeSelectionScreen.classList.remove('hidden');
+        this.modeButtons.classList.remove('hidden');
+        this.levelSelectionWrapper.classList.add('hidden');
         this.canvas.classList.add('hidden');
         this.startButton.classList.add('hidden');
-        this.pauseButton.classList.add('hidden');
     }
 
     hideModeSelection() {
@@ -55,65 +96,87 @@ export class Game {
         this.canvas.classList.remove('hidden');
     }
 
-    selectMode(mode) {
+    showLevelSelection(mode) {
         this.gameMode = mode;
+        this.modeButtons.classList.add('hidden');
+        this.levelSelectionWrapper.classList.remove('hidden');
+
+        // Update title based on mode
+        const modeNames = { easy: 'EASY', normal: 'NORMAL', difficult: 'DIFFICULT' };
+        this.selectedModeTitle.textContent = `${modeNames[mode]} - SELECT LEVEL`;
+
+        // Generate level buttons
+        this.generateLevelGrid();
+    }
+
+    generateLevelGrid() {
+        this.levelGrid.innerHTML = '';
+        const highestUnlocked = this.progress[this.gameMode].highestLevel;
+
+        for (let i = 0; i < levels.length; i++) {
+            const btn = document.createElement('button');
+            btn.className = 'level-btn';
+            btn.dataset.level = i;
+
+            if (i <= highestUnlocked) {
+                btn.classList.add('unlocked');
+                btn.textContent = i + 1;
+                btn.addEventListener('click', () => this.startFromLevel(i));
+            } else {
+                btn.classList.add('locked');
+            }
+
+            this.levelGrid.appendChild(btn);
+        }
+    }
+
+    startFromLevel(levelIndex) {
         this.hideModeSelection();
 
-        if (mode === 'easy') {
+        if (this.gameMode === 'easy') {
             this.lives = Infinity;
             this.modeDisplay.textContent = 'EASY';
             this.livesDisplay.textContent = '∞';
-        } else if (mode === 'normal') {
+        } else if (this.gameMode === 'normal') {
             this.lives = 3;
             this.modeDisplay.textContent = 'NORMAL';
             this.livesDisplay.textContent = this.lives;
-        } else if (mode === 'difficult') {
+        } else if (this.gameMode === 'difficult') {
             this.lives = 3;
             this.modeDisplay.textContent = 'DIFFICULT';
             this.livesDisplay.textContent = this.lives;
         }
 
         this.gameState = 'waiting';
-        this.currentLevelIndex = 0;
+        this.currentLevelIndex = levelIndex;
         this.score = 0;
-        this.loadLevel(0);
-        this.renderer.draw(this.getCurrentLevel(), this.player);
+        this.loadLevel(levelIndex);
+        this.renderer.draw(this.getCurrentLevel(), this.player, this.spawnProtection);
         this.startButton.classList.remove('hidden');
         showMessage(this.messageBox, 'PRESS START!', 1500, '#FF4081');
     }
 
+    selectMode(mode) {
+        this.showLevelSelection(mode);
+    }
+
     bindEvents() {
-        // Mode selection buttons
+        // Mode selection buttons - now show level selection
         this.easyModeBtn.addEventListener('click', () => this.selectMode('easy'));
         this.normalModeBtn.addEventListener('click', () => this.selectMode('normal'));
         this.difficultModeBtn.addEventListener('click', () => this.selectMode('difficult'));
+
+        // Back to modes button
+        this.backToModesBtn.addEventListener('click', () => {
+            this.levelSelectionWrapper.classList.add('hidden');
+            this.modeButtons.classList.remove('hidden');
+        });
 
         this.startButton.addEventListener('click', () => {
             if (this.gameState !== 'playing') {
                 this.gameState = 'playing';
                 this.startButton.classList.add('hidden');
-                this.pauseButton.classList.remove('hidden');
-                this.gameLoop();
-            }
-        });
-
-        this.pauseButton.addEventListener('click', () => {
-            if (this.gameState === 'playing') {
-                this.gameState = 'paused';
-                cancelAnimationFrame(this.animationFrameId);
-                this.pauseButton.textContent = 'RESUME';
-            } else if (this.gameState === 'paused') {
-                this.gameState = 'playing';
-                this.pauseButton.textContent = 'PAUSE';
-                this.gameLoop();
-            }
-        });
-
-        this.resetButton.addEventListener('click', () => {
-            this.loadLevel(this.currentLevelIndex);
-            if (this.gameState === 'paused') {
-                this.gameState = 'playing';
-                this.pauseButton.textContent = 'PAUSE';
+                this.activateSpawnProtection();
                 this.gameLoop();
             }
         });
@@ -129,12 +192,65 @@ export class Game {
         });
     }
 
+    activateSpawnProtection() {
+        this.spawnProtection = true;
+        this.spawnProtectionTimer = this.SPAWN_PROTECTION_DURATION;
+
+        // Create shield indicator
+        this.createShieldIndicator();
+    }
+
+    createShieldIndicator() {
+        // Remove existing if any
+        this.removeShieldIndicator();
+
+        this.spawnShieldElement = document.createElement('div');
+        this.spawnShieldElement.className = 'spawn-shield';
+        this.spawnShieldElement.innerHTML = `
+            <span class="shield-icon">🛡️</span>
+            <span>SHIELD:</span>
+            <span class="shield-timer">3</span>
+        `;
+        document.querySelector('.game-container').appendChild(this.spawnShieldElement);
+    }
+
+    removeShieldIndicator() {
+        if (this.spawnShieldElement) {
+            this.spawnShieldElement.remove();
+            this.spawnShieldElement = null;
+        }
+    }
+
+    updateSpawnProtection(deltaTime) {
+        if (this.spawnProtection) {
+            this.spawnProtectionTimer -= deltaTime;
+
+            // Update shield timer display
+            if (this.spawnShieldElement) {
+                const seconds = Math.ceil(this.spawnProtectionTimer / 1000);
+                this.spawnShieldElement.querySelector('.shield-timer').textContent = seconds;
+            }
+
+            if (this.spawnProtectionTimer <= 0) {
+                this.spawnProtection = false;
+                this.removeShieldIndicator();
+                showMessage(this.messageBox, 'SHIELD DOWN!', 500, '#FF9800');
+            }
+        }
+    }
+
     handleDeath(message) {
+        // If spawn protection is active, ignore death
+        if (this.spawnProtection) {
+            return;
+        }
+
         showMessage(this.messageBox, message, 1500);
 
         if (this.gameMode === 'easy') {
             // Easy mode: restart same level, no life loss
             this.loadLevel(this.currentLevelIndex);
+            this.activateSpawnProtection();
             this.score = Math.max(0, this.score - 5);
         } else {
             // Normal and Difficult: lose a life
@@ -146,6 +262,7 @@ export class Game {
                 this.gameOver();
             } else {
                 this.loadLevel(this.currentLevelIndex);
+                this.activateSpawnProtection();
             }
         }
     }
@@ -153,6 +270,7 @@ export class Game {
     gameOver() {
         this.gameState = 'gameOver';
         cancelAnimationFrame(this.animationFrameId);
+        this.removeShieldIndicator();
         showMessage(this.messageBox, 'GAME OVER!', 3000, '#D50000');
 
         // Reset after delay and show mode selection
@@ -167,8 +285,8 @@ export class Game {
     loadLevel(index) {
         if (index >= levels.length) {
             this.gameState = 'win';
+            this.removeShieldIndicator();
             showMessage(this.messageBox, 'MISSION ACCOMPLISHED!', 5000, '#4CAF50');
-            this.pauseButton.classList.add('hidden');
             this.startButton.classList.remove('hidden');
             return;
         }
@@ -189,8 +307,11 @@ export class Game {
         return level.orbs.every(orb => orb.collected);
     }
 
-    update() {
+    update(deltaTime) {
         if (this.gameState !== 'playing') return;
+
+        // Update spawn protection
+        this.updateSpawnProtection(deltaTime);
 
         const level = this.getCurrentLevel();
         this.player.update(this.input);
@@ -229,13 +350,15 @@ export class Game {
             this.handleDeath('FALLEN INTO VOID!');
         }
 
-        // Hazard Check
-        level.hazards.forEach(h => {
-            const rect = { x: h[0], y: h[1], w: h[2], h: h[3] };
-            if (aabb(this.player, rect)) {
-                this.handleDeath('CRASH! ZAP!');
-            }
-        });
+        // Hazard Check (skip if spawn protection active)
+        if (!this.spawnProtection) {
+            level.hazards.forEach(h => {
+                const rect = { x: h[0], y: h[1], w: h[2], h: h[3] };
+                if (aabb(this.player, rect)) {
+                    this.handleDeath('CRASH! ZAP!');
+                }
+            });
+        }
 
         // Orb Collection
         level.orbs.forEach(orb => {
@@ -257,8 +380,17 @@ export class Game {
             if (this.gameMode === 'difficult' && !this.checkOrbsCollected()) {
                 showMessage(this.messageBox, 'COLLECT ALL ORBS!', 1000, '#FF9800');
             } else {
+                // Unlock next level
+                this.unlockLevel(this.gameMode, this.currentLevelIndex + 1);
+
                 showMessage(this.messageBox, 'DIMENSION SHIFT!', 2000, '#4CAF50');
+                this.removeShieldIndicator();
                 this.loadLevel(this.currentLevelIndex + 1);
+
+                // Activate spawn protection for new level
+                if (this.gameState === 'playing') {
+                    this.activateSpawnProtection();
+                }
             }
         }
 
@@ -266,11 +398,16 @@ export class Game {
     }
 
     draw() {
-        this.renderer.draw(this.getCurrentLevel(), this.player);
+        this.renderer.draw(this.getCurrentLevel(), this.player, this.spawnProtection);
     }
 
     gameLoop() {
-        this.update();
+        const now = performance.now();
+        if (!this.lastTime) this.lastTime = now;
+        const deltaTime = now - this.lastTime;
+        this.lastTime = now;
+
+        this.update(deltaTime);
         this.draw();
         this.animationFrameId = requestAnimationFrame(() => this.gameLoop());
     }

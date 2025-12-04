@@ -19,20 +19,30 @@
             <div class="mode-selection-content">
                 <h1 class="mode-title">GRAVI-SHIFT</h1>
                 <p class="mode-subtitle">THE LAB ESCAPE</p>
-                <div class="mode-buttons">
-                    <button id="easyModeBtn" class="mode-btn easy-mode">
+                <div id="modeButtons" class="mode-buttons">
+                    <button id="easyModeBtn" class="mode-btn easy-mode" data-mode="easy">
                         <span class="mode-btn-title">EASY</span>
                         <span class="mode-btn-desc">Infinite lives, restart from same level</span>
                     </button>
-                    <button id="normalModeBtn" class="mode-btn normal-mode">
+                    <button id="normalModeBtn" class="mode-btn normal-mode" data-mode="normal">
                         <span class="mode-btn-title">NORMAL</span>
                         <span class="mode-btn-desc">3 lives, game over restarts from Level 1</span>
                     </button>
-                    <button id="difficultModeBtn" class="mode-btn difficult-mode">
+                    <button id="difficultModeBtn" class="mode-btn difficult-mode" data-mode="difficult">
                         <span class="mode-btn-title">DIFFICULT</span>
                         <span class="mode-btn-desc">3 lives + must collect ALL orbs</span>
                     </button>
                 </div>
+
+                <!-- Level Selection Grid (Hidden by default) -->
+                <div id="levelSelectionWrapper" class="level-selection-wrapper hidden">
+                    <button id="backToModesBtn" class="back-to-modes-btn">&larr; BACK TO MODES</button>
+                    <h2 id="selectedModeTitle" class="selected-mode-title">SELECT LEVEL</h2>
+                    <div id="levelGrid" class="level-grid">
+                        <!-- Levels will be generated dynamically -->
+                    </div>
+                </div>
+
                 <button id="aboutDevBtn" class="about-dev-toggle">ABOUT DEVELOPER</button>
             </div>
         </div>
@@ -91,8 +101,6 @@
         <!-- Control Buttons -->
         <div class="p-4 bg-gray-100 border-t-8 border-gray-900 flex flex-wrap justify-center gap-4">
             <button id="startButton" class="button-style px-4 py-2 rounded-lg text-lg hidden">START GAME</button>
-            <button id="pauseButton" class="button-style px-4 py-2 rounded-lg text-lg hidden">PAUSE</button>
-            <button id="resetButton" class="button-style px-4 py-2 rounded-lg text-lg">RESET LEVEL</button>
             <button id="changeModeBtn" class="button-style-alt px-4 py-2 rounded-lg text-lg">CHANGE MODE</button>
         </div>
         <div class="p-2 bg-gray-100 flex justify-center text-sm text-gray-700">

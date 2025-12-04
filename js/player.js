@@ -10,12 +10,11 @@ export class Player {
         this.onCeiling = false;
         this.gravityDirection = 1; // 1 = Normal (down), -1 = Anti (up)
 
-        // Constants
-        this.GRAVITY_NORMAL = 0.8;
-        this.MAX_VELOCITY = 10;
-        this.MOVE_SPEED = 5;
-        this.FRICTION = 0.8;
-        this.AIR_CONTROL = 0.5;
+        // Physics Constants - Fixed speeds, no acceleration
+        this.GRAVITY = 1.0;           // Strong gravity for challenge
+        this.MAX_FALL_SPEED = 8;      // Faster falling
+        this.MOVE_SPEED = 4;          // Faster movement
+        this.GRAVITY_FLIP_IMPULSE = 6; // Stronger jump impulse when flipping
     }
 
     reset(x, y) {
@@ -30,33 +29,34 @@ export class Player {
 
     toggleGravity() {
         this.gravityDirection *= -1;
-        // Small impulse push away from the surface when shifting gravity
-        if (this.onGround || this.onCeiling) {
-            this.vy = -this.gravityDirection * 6;
-        }
+        // Give a small push when flipping gravity
+        this.vy = -this.gravityDirection * this.GRAVITY_FLIP_IMPULSE;
         return this.gravityDirection;
     }
 
     update(input) {
-        // 1. Apply Gravity
-        this.vy += this.GRAVITY_NORMAL * this.gravityDirection;
-        this.vy = Math.max(-this.MAX_VELOCITY, Math.min(this.MAX_VELOCITY, this.vy));
+        // 1. Apply Gravity (constant rate)
+        this.vy += this.GRAVITY * this.gravityDirection;
 
-        // 2. Horizontal Movement
-        let horizontalAcceleration = 0;
-        if (input.isDown('ArrowLeft') || input.isDown('a')) {
-            horizontalAcceleration = -this.MOVE_SPEED;
-        } else if (input.isDown('ArrowRight') || input.isDown('d')) {
-            horizontalAcceleration = this.MOVE_SPEED;
-        }
-
-        if (this.onGround || this.onCeiling) {
-            this.vx = horizontalAcceleration || this.vx * this.FRICTION;
+        // Cap falling speed
+        if (this.gravityDirection === 1) {
+            this.vy = Math.min(this.vy, this.MAX_FALL_SPEED);
         } else {
-            this.vx += horizontalAcceleration * this.AIR_CONTROL;
+            this.vy = Math.max(this.vy, -this.MAX_FALL_SPEED);
         }
 
-        this.vx = Math.max(-this.MOVE_SPEED, Math.min(this.MOVE_SPEED, this.vx));
+        // 2. Horizontal Movement - CONSTANT SPEED, no acceleration
+        const leftPressed = input.isDown('ArrowLeft') || input.isDown('a');
+        const rightPressed = input.isDown('ArrowRight') || input.isDown('d');
+
+        if (leftPressed && !rightPressed) {
+            this.vx = -this.MOVE_SPEED;
+        } else if (rightPressed && !leftPressed) {
+            this.vx = this.MOVE_SPEED;
+        } else {
+            // Stop immediately when no keys pressed
+            this.vx = 0;
+        }
 
         // 3. Update Position
         this.x += this.vx;
